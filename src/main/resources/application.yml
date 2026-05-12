@@ -1,0 +1,8 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+braintree:
+  environment: ${BRAINTREE_ENVIRONMENT:sandbox}
+  merchant-id: ${BRAINTREE_MERCHANT_ID}
+  public-key: ${BRAINTREE_PUBLIC_KEY}
+  private-key: ${BRAINTREE_PRIVATE_KEY}

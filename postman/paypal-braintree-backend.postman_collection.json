@@ -1,0 +1,103 @@
+{
+  "info": {
+    "_postman_id": "90d513d8-afc7-4cf7-a9e3-962e42cfd472",
+    "name": "PayPal Braintree Backend - Sandbox",
+    "description": "Collection para testar o backend de transacoes sale via Braintree Sandbox.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Transacao - Sucesso (sale)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 10.00,\n  \"orderId\": \"pedido-123\",\n  \"merchantAccountId\": \"SEU_MERCHANT_ACCOUNT_BRL\",\n  \"submitForSettlement\": true,\n  \"creditCard\": {\n    \"number\": \"4111111111111111\",\n    \"cvv\": \"123\",\n    \"expirationDate\": \"12/2030\",\n    \"cardholderName\": \"Teste Sandbox\"\n  },\n  \"billingAddress\": {\n    \"firstName\": \"Joao\",\n    \"lastName\": \"Silva\",\n    \"streetAddress\": \"Rua Exemplo, 100\",\n    \"locality\": \"Sao Paulo\",\n    \"region\": \"SP\",\n    \"postalCode\": \"01000-000\",\n    \"countryCodeAlpha2\": \"BR\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/sale",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "sale"
+          ]
+        },
+        "description": "Espera 201 Created quando a transacao for aprovada no sandbox. Para BRL, use um merchantAccountId configurado em Real."
+      },
+      "response": []
+    },
+    {
+      "name": "Transacao - Erro de Validacao (payload invalido)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 0,\n  \"creditCard\": {\n    \"number\": \"4111\",\n    \"cvv\": \"1\",\n    \"expirationDate\": \"99/99\",\n    \"cardholderName\": \"\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/sale",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "sale"
+          ]
+        },
+        "description": "Espera 400 Bad Request por violacao de validacao."
+      },
+      "response": []
+    },
+    {
+      "name": "Transacao - Recusa do Gateway (cartao de teste)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 10.00,\n  \"orderId\": \"pedido-recusado-001\",\n  \"merchantAccountId\": \"SEU_MERCHANT_ACCOUNT_BRL\",\n  \"submitForSettlement\": true,\n  \"creditCard\": {\n    \"number\": \"4000111111111115\",\n    \"cvv\": \"123\",\n    \"expirationDate\": \"12/2030\",\n    \"cardholderName\": \"Teste Recusa\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/sale",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "sale"
+          ]
+        },
+        "description": "Espera 422 Unprocessable Entity quando o gateway nao aprovar a transacao."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ]
+}
