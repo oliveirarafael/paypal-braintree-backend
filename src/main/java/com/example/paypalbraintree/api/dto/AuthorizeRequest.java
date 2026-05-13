@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
-public record SaleRequest(
+public record AuthorizeRequest(
         @NotNull(message = "amount e obrigatorio")
         @DecimalMin(value = "0.01", message = "amount deve ser maior que zero")
         @Digits(integer = 10, fraction = 2, message = "amount deve ter no maximo 2 casas decimais")
@@ -24,8 +24,6 @@ public record SaleRequest(
         String orderId,
 
         @Size(max = 255, message = "merchantAccountId deve ter no maximo 255 caracteres")
-        String merchantAccountId,
-
-        Boolean submitForSettlement
+        String merchantAccountId
 ) {
 }

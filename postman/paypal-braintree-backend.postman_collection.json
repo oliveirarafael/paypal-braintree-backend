@@ -2,12 +2,12 @@
   "info": {
     "_postman_id": "90d513d8-afc7-4cf7-a9e3-962e42cfd472",
     "name": "PayPal Braintree Backend - Sandbox",
-    "description": "Collection para testar o backend de transacoes sale via Braintree Sandbox.",
+    "description": "Collection para testar o fluxo authorize -> capture -> void via Braintree Sandbox.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Transacao - Sucesso (sale)",
+      "name": "Autorizacao - Sucesso",
       "request": {
         "method": "POST",
         "header": [
@@ -18,25 +18,49 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"amount\": 10.00,\n  \"orderId\": \"pedido-123\",\n  \"merchantAccountId\": \"SEU_MERCHANT_ACCOUNT_BRL\",\n  \"submitForSettlement\": true,\n  \"creditCard\": {\n    \"number\": \"4111111111111111\",\n    \"cvv\": \"123\",\n    \"expirationDate\": \"12/2030\",\n    \"cardholderName\": \"Teste Sandbox\"\n  },\n  \"billingAddress\": {\n    \"firstName\": \"Joao\",\n    \"lastName\": \"Silva\",\n    \"streetAddress\": \"Rua Exemplo, 100\",\n    \"locality\": \"Sao Paulo\",\n    \"region\": \"SP\",\n    \"postalCode\": \"01000-000\",\n    \"countryCodeAlpha2\": \"BR\"\n  }\n}"
+          "raw": "{\n  \"amount\": {{$randomPrice}},\n  \"orderId\": \"pedido-{{$timestamp}}\",\n  \"merchantAccountId\": \"MAIN_IO_MERCHANT_BRL\",\n  \"creditCard\": {\n    \"number\": \"4111111111111111\",\n    \"cvv\": \"123\",\n    \"expirationDate\": \"12/2030\",\n    \"cardholderName\": \"{{$randomFirstName}} {{$randomLastName}}\"\n  },\n  \"billingAddress\": {\n    \"firstName\": \"{{$randomFirstName}}\",\n    \"lastName\": \"{{$randomLastName}}\",\n    \"streetAddress\": \"{{$randomStreetAddress}}\",\n    \"locality\": \"{{$randomCity}}\",\n    \"region\": \"{{$randomAbbreviation}}\",\n    \"postalCode\": \"0100{{$randomAlphaNumeric}}\",\n    \"countryCodeAlpha2\": \"{{$randomCountryCode}}\"\n  }\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/transactions/sale",
+          "raw": "{{baseUrl}}/api/transactions/authorize",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
             "api",
             "transactions",
-            "sale"
+            "authorize"
           ]
         },
-        "description": "Espera 201 Created quando a transacao for aprovada no sandbox. Para BRL, use um merchantAccountId configurado em Real."
+        "description": "Espera 201 Created quando a autorizacao for aprovada no sandbox."
       },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let data;",
+              "",
+              "try {",
+              "  data = pm.response.json();",
+              "} catch (error) {",
+              "  console.warn(\"Resposta nao e JSON. transactionId nao foi atualizado.\");",
+              "}",
+              "",
+              "if (data && data.success === true && data.transactionId) {",
+              "  pm.collectionVariables.set(\"transactionId\", data.transactionId);",
+              "  console.log(\"transactionId atualizado:\", data.transactionId);",
+              "} else {",
+              "  console.warn(\"transactionId nao encontrado na resposta de autorizacao.\");",
+              "}"
+            ]
+          }
+        }
+      ],
       "response": []
     },
     {
-      "name": "Transacao - Erro de Validacao (payload invalido)",
+      "name": "Autorizacao - Erro de Validacao",
       "request": {
         "method": "POST",
         "header": [
@@ -50,14 +74,14 @@
           "raw": "{\n  \"amount\": 0,\n  \"creditCard\": {\n    \"number\": \"4111\",\n    \"cvv\": \"1\",\n    \"expirationDate\": \"99/99\",\n    \"cardholderName\": \"\"\n  }\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/transactions/sale",
+          "raw": "{{baseUrl}}/api/transactions/authorize",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
             "api",
             "transactions",
-            "sale"
+            "authorize"
           ]
         },
         "description": "Espera 400 Bad Request por violacao de validacao."
@@ -65,7 +89,28 @@
       "response": []
     },
     {
-      "name": "Transacao - Recusa do Gateway (cartao de teste)",
+      "name": "Captura - Total",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{transactionId}}/capture",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{transactionId}}",
+            "capture"
+          ]
+        },
+        "description": "Espera 200 OK quando a transacao autorizada for capturada por completo."
+      },
+      "response": []
+    },
+    {
+      "name": "Captura - Parcial",
       "request": {
         "method": "POST",
         "header": [
@@ -76,20 +121,42 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"amount\": 10.00,\n  \"orderId\": \"pedido-recusado-001\",\n  \"merchantAccountId\": \"SEU_MERCHANT_ACCOUNT_BRL\",\n  \"submitForSettlement\": true,\n  \"creditCard\": {\n    \"number\": \"4000111111111115\",\n    \"cvv\": \"123\",\n    \"expirationDate\": \"12/2030\",\n    \"cardholderName\": \"Teste Recusa\"\n  }\n}"
+          "raw": "{\n  \"amount\": 5.00\n}"
         },
         "url": {
-          "raw": "{{baseUrl}}/api/transactions/sale",
+          "raw": "{{baseUrl}}/api/transactions/{{transactionId}}/capture",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
             "api",
             "transactions",
-            "sale"
+            "{{transactionId}}",
+            "capture"
           ]
         },
-        "description": "Espera 422 Unprocessable Entity quando o gateway nao aprovar a transacao."
+        "description": "Espera 200 OK quando a captura parcial for aceita pelo gateway."
+      },
+      "response": []
+    },
+    {
+      "name": "Void - Cancelar Autorizacao",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{transactionId}}/void",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "{{transactionId}}",
+            "void"
+          ]
+        },
+        "description": "Espera 200 OK quando a autorizacao for cancelada com sucesso."
       },
       "response": []
     }
@@ -98,6 +165,10 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "transactionId",
+      "value": "SEU_TRANSACTION_ID"
     }
   ]
 }

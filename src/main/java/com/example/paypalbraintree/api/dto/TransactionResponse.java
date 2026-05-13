@@ -2,7 +2,7 @@ package com.example.paypalbraintree.api.dto;
 
 import java.util.List;
 
-public record SaleResponse(
+public record TransactionResponse(
         boolean success,
         String transactionId,
         String status,

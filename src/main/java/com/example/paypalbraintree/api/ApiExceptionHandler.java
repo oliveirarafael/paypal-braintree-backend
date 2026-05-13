@@ -1,5 +1,6 @@
 package com.example.paypalbraintree.api;
 
+import com.braintreegateway.exceptions.NotFoundException;
 import com.example.paypalbraintree.api.dto.ApiError;
 import java.time.Instant;
 import java.util.List;
@@ -38,5 +39,16 @@ public class ApiExceptionHandler {
                 List.of(ex.getMessage()));
 
         return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFoundException(NotFoundException ex) {
+        ApiError error = new ApiError(
+                Instant.now(),
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                List.of(ex.getMessage()));
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 }

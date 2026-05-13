@@ -1,6 +1,11 @@
 # Integracao PayPal/Braintree (Sandbox) - Back-end Java
 
-Projeto de exemplo para processar transacao `sale` via API de back-end usando o SDK Java da Braintree (PayPal), sem front-end.
+Projeto de exemplo para processar cartao no fluxo de 2 etapas:
+
+1. `authorize`: prende o limite no cartao
+2. `capture`: captura depois para cobrar de fato
+
+Tambem inclui `void` para cancelar autorizacao quando necessario.
 
 ## Stack
 
@@ -40,11 +45,11 @@ mvn spring-boot:run
 
 Aplicacao inicia em `http://localhost:8080`.
 
-## 3. Fazer transacao sem front-end
+## 3. Endpoints
 
-Endpoint:
-
-- `POST /api/transactions/sale`
+- `POST /api/transactions/authorize`
+- `POST /api/transactions/{transactionId}/capture`
+- `POST /api/transactions/{transactionId}/void`
 
 Moeda:
 
@@ -52,16 +57,15 @@ Moeda:
 - Se voce nao enviar `merchantAccountId`, o gateway usa a conta padrao (normalmente USD).
 - Para cobrar em Real (BRL), envie no payload um `merchantAccountId` configurado em BRL no seu sandbox.
 
-Exemplo de chamada:
+## 4. Exemplo de autorizacao
 
 ```powershell
-curl -X POST "http://localhost:8080/api/transactions/sale" `
+curl -X POST "http://localhost:8080/api/transactions/authorize" `
   -H "Content-Type: application/json" `
   -d '{
     "amount": 10.00,
     "orderId": "pedido-123",
     "merchantAccountId": "SEU_MERCHANT_ACCOUNT_BRL",
-    "submitForSettlement": true,
     "creditCard": {
       "number": "4111111111111111",
       "cvv": "123",
@@ -80,26 +84,43 @@ curl -X POST "http://localhost:8080/api/transactions/sale" `
   }'
 ```
 
-## 4. Respostas
+Resposta esperada: `201 Created` com `status` igual a `authorized`.
 
-Sucesso (`201 Created`):
+## 5. Exemplo de captura
 
-```json
-{
-  "success": true,
-  "transactionId": "abc123",
-  "status": "submitted_for_settlement",
-  "type": "credit",
-  "processorResponseCode": "1000",
-  "processorResponseText": "Approved",
-  "errors": []
-}
+Captura total (sem body):
+
+```powershell
+curl -X POST "http://localhost:8080/api/transactions/SEU_TRANSACTION_ID/capture"
 ```
 
-Falha de validacao de entrada (`400 Bad Request`) ou de negocio do gateway (`422 Unprocessable Entity`).
+Captura parcial (com body):
 
-## Campos aceitos no payload
+```powershell
+curl -X POST "http://localhost:8080/api/transactions/SEU_TRANSACTION_ID/capture" `
+  -H "Content-Type: application/json" `
+  -d '{
+    "amount": 5.00
+  }'
+```
 
+Resposta esperada: `200 OK` com `status` como `submitted_for_settlement` (ou estado posterior).
+
+## 6. Exemplo de cancelamento da autorizacao (void)
+
+```powershell
+curl -X POST "http://localhost:8080/api/transactions/SEU_TRANSACTION_ID/void"
+```
+
+## 7. Respostas de erro
+
+- `400 Bad Request`: erro de validacao de entrada
+- `404 Not Found`: transacao nao encontrada
+- `422 Unprocessable Entity`: erro de negocio do gateway
+
+## Campos aceitos
+
+Autorizacao (`/authorize`):
 - `amount` (obrigatorio, > 0)
 - `creditCard.number` (obrigatorio, 12 a 19 digitos)
 - `creditCard.cvv` (obrigatorio, 3 ou 4 digitos)
@@ -108,4 +129,6 @@ Falha de validacao de entrada (`400 Bad Request`) ou de negocio do gateway (`422
 - `billingAddress` (opcional)
 - `orderId` (opcional)
 - `merchantAccountId` (opcional)
-- `submitForSettlement` (opcional, default `true`)
+
+Captura (`/{transactionId}/capture`):
+- `amount` (opcional, > 0, para captura parcial)
